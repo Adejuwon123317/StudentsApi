@@ -1,11 +1,15 @@
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using StudentsApi.Data;
+using StudentsApi.DTOs;
+using StudentsApi.Validators;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddValidatorsFromAssembly(typeof(StudentCreateDTOValidator).Assembly);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

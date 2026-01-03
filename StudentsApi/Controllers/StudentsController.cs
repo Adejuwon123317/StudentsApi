@@ -1,8 +1,12 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using FluentValidation;
+using FluentValidation.Results;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StudentsApi.Data;
+using StudentsApi.DTOs;
 using StudentsApi.Entity;
+using StudentsApi.Extensions;
 
 namespace StudentsApi.Controllers
 {
@@ -11,22 +15,50 @@ namespace StudentsApi.Controllers
     public class StudentsController : ControllerBase
     {
         private readonly SchoolDbContext _context;
-        public StudentsController(SchoolDbContext context)
+        private readonly IValidator<StudentCreateDTO> _createValidator;
+        public StudentsController(SchoolDbContext context, IValidator<StudentCreateDTO> createValidator)
         {
             _context = context;
+            _createValidator = createValidator;
         }
-        //Get: /api/Students
+        //Get: /api/Students/Dto list
         [HttpGet]
         public async Task<IActionResult> GetStudents()
         {
             var students = await _context.students.ToListAsync();
-            return Ok(students);
+            var studentReadDtoList = students
+                .Select(x => new StudentReadDTO 
+                { 
+                    FirstName = x.FirstName, 
+                    LastName = x.LastName, 
+                    MatricNumber = x.MatricNumber
+                })
+                .ToList();
+            return Ok(studentReadDtoList);
         }
         //Post:/api/students
         [HttpPost]
-        public async Task<IActionResult> CreateStudent(Student student)
+        public async Task<IActionResult> CreateStudent(StudentCreateDTO createDTO)
         {
+            //Firstly Validation 
+            ValidationResult validationResult = await _createValidator.ValidateAsync(createDTO);
+
+            //Check the validation 
+            if (!validationResult.IsValid)
+            {
+                validationResult.AddToModelState(ModelState);
+                return BadRequest(ModelState);
+            }
+            var student = new Student
+            {
+                FirstName = createDTO.FirstName,
+                LastName = createDTO.LastName,
+                MatricNumber = createDTO.MatricNumber,
+                //DOB = createDTO.DOB
+
+            };
             _context.students.Add(student);
+            
             await _context.SaveChangesAsync();
 
             return CreatedAtAction("GetStudent", new { id = student.Id }, student);
