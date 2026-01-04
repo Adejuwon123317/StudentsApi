@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StudentsApi.Data;
@@ -16,10 +17,12 @@ namespace StudentsApi.Controllers
     {
         private readonly SchoolDbContext _context;
         private readonly IValidator<StudentCreateDTO> _createValidator;
-        public StudentsController(SchoolDbContext context, IValidator<StudentCreateDTO> createValidator)
+        private readonly IValidator<StudentPutDTO> _putValidator;
+        public StudentsController(SchoolDbContext context, IValidator<StudentCreateDTO> createValidator, IValidator<StudentPutDTO> putValidator)
         {
             _context = context;
             _createValidator = createValidator;
+            _putValidator = putValidator;
         }
         //Get: /api/Students/Dto list
         [HttpGet]
@@ -86,8 +89,24 @@ namespace StudentsApi.Controllers
             return NoContent();
         }
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateStudent(int id, Student student)
+        public async Task<IActionResult> UpdateStudent(int id, StudentPutDTO putDTO)
         {
+            //Firstly Validation 
+            ValidationResult validationResult = await _putValidator.ValidateAsync(putDTO);
+
+            //Check the validation 
+            if (!validationResult.IsValid)
+            {
+                validationResult.AddToModelState(ModelState);
+                return BadRequest(ModelState);
+            }
+            var student = new Student
+            {
+                Id = putDTO.Id,
+                FirstName = putDTO.FirstName,
+                LastName = putDTO.LastName,
+                MatricNumber = putDTO.MatricNumber,
+            };
             if (id != student.Id)
             {
                 return BadRequest();
