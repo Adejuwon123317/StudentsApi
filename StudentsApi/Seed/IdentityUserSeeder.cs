@@ -3,7 +3,7 @@ using StudentsApi.Entity;
 
 namespace StudentsApi.Seed
 {
-    public static class IdentitySeeder
+    public static class IdentityUserSeeder
     {
         public static async Task SeedAdminAsync(IServiceProvider services)
         {

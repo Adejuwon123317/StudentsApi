@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace StudentsApi.Controllers
@@ -8,6 +9,7 @@ namespace StudentsApi.Controllers
     public class JuwonController : ControllerBase
     {
         [HttpGet("Greetingmessage")]
+        [Authorize]
         public IActionResult Greetingmessage(string name)
         {
             return Ok($"Hi {name} Nice to meet you{name}");

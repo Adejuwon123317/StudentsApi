@@ -16,10 +16,12 @@ namespace StudentsApi.Controllers
     {
         private readonly UserManager<AppUser> _userManager;
         private readonly IConfiguration _config;
-        public AuthController(UserManager<AppUser> userManager, IConfiguration config)
+        private readonly RoleManager<IdentityRole> _roleManager;
+        public AuthController(UserManager<AppUser> userManager, IConfiguration config, RoleManager<IdentityRole> roleManager)
         {
             _userManager = userManager;
             _config = config;
+            _roleManager = roleManager;
         }
 
 
@@ -33,13 +35,20 @@ namespace StudentsApi.Controllers
             {
                 return Unauthorized("Incorrect username or password.");
             }
+            var roles = await _userManager.GetRolesAsync(user);
             //claims are pieces of ones identity eg nin bvn name email phonenumber 
             var claims = new List<Claim>
             {
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email!),
-                new Claim(ClaimTypes.Name, user.UserName!)
+                new Claim(ClaimTypes.Name, user.UserName!),
+
             };
+
+            foreach (var role in roles)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
 
             var key = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
@@ -61,6 +70,32 @@ namespace StudentsApi.Controllers
                 ExpiresAt = token.ValidTo
             });
         }
+        [HttpPost("Register")]
+        public async Task<IActionResult> Register(RegisterDTO DTO)
+        {
+            //check if user already exists
+            var userexists = await _userManager.FindByEmailAsync(DTO.EmailAddress);
+            if (userexists != null)
+            {
+                return BadRequest("The user already exists");
+            }
 
+            var user = new AppUser
+            {
+                Email = DTO.EmailAddress,
+                FirstName = DTO.FirstName,
+                LastName = DTO.LastName,
+                Nationality = DTO.Nationality,
+                Gender = DTO.Gender,
+                UserName = DTO.EmailAddress,
+            };
+            var result = await _userManager.CreateAsync(user, DTO.Password);
+            if (!result.Succeeded)
+            {
+                return BadRequest(result.Errors);
+            }
+            await _userManager.AddToRoleAsync(user, "Student");
+            return Ok("User registered successfully");
+        }
     }
 }
